@@ -1,4 +1,10 @@
-Rollback metrics for each configured mount point. Metric names convert
-forward slashes (`/`) in mount names to dashes (`-`). For example, if you
-have the `auth/token` backend configured, the corresponding mount point metric
-string is `auth-token`
+Rollback timing metrics are reported without a mount point in the metric name by
+default. Set `add_mount_point_rollback_metrics = true` in the `telemetry` stanza
+to report metrics for each configured mount point as
+`vault.rollback.attempt.{MOUNTPOINT}` and `vault.route.rollback.{MOUNTPOINT}`.
+
+When mount point names are enabled, forward slashes (`/`) in mount names are
+converted to dashes (`-`). For example, if you have the `auth/token` backend
+configured, the corresponding mount point metric string is `auth-token`.
+Mount-specific rollback metrics can have high cardinality when short-lived
+mounts or namespaces are used.

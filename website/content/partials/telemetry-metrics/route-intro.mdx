@@ -1,4 +1,8 @@
 Mount-specific route metrics for each configured mount point. Metric names
 convert forward slashes (`/`) in mount names to dashes (`-`). For example, if
 you have the `auth/token` backend configured, the corresponding mount point
-metric string is `auth-token`
+metric string is `auth-token`.
+
+The rollback route metric is not mount-specific by default. Set
+`add_mount_point_rollback_metrics = true` in the `telemetry` stanza to include
+the mount point in `vault.route.rollback` metric names.

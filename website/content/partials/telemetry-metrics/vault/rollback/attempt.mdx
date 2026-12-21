@@ -1,0 +1,8 @@
+### vault.rollback.attempt {#vault-rollback-attempt}
+
+Metric type | Value | Description
+----------- | ----- | -----------
+summary     | ms    | Time required to perform a rollback operation across all mount points
+
+Set `add_mount_point_rollback_metrics = true` in the `telemetry` stanza to
+report this metric per mount point as `vault.rollback.attempt.{MOUNTPOINT}`.

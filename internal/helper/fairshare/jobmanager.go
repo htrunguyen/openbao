@@ -44,8 +44,9 @@ type JobManager struct {
 
 	logger log.Logger
 
-	totalJobs  int
-	metricSink *metricsutil.ClusterMetricSink
+	totalJobs        int
+	metricSink       *metricsutil.ClusterMetricSink
+	queueIDLabelMode bool
 
 	// waitgroup to synchronize stopping of work scheduling loop
 	wg sync.WaitGroup
@@ -73,6 +74,8 @@ func NewJobManager(name string, maxWorkers int, l log.Logger, metricSink *metric
 		name = fmt.Sprintf("jobmanager-%s", guid)
 	}
 
+	queueIDLabelMode := metricSink != nil && metricSink.TelemetryConsts.JobManagerQueueIDLabels
+
 	j := JobManager{
 		name:              name,
 		queues:            make(map[string]*list.List),
@@ -82,6 +85,7 @@ func NewJobManager(name string, maxWorkers int, l log.Logger, metricSink *metric
 		workerCount:       make(map[string]int),
 		logger:            l,
 		metricSink:        metricSink,
+		queueIDLabelMode:  queueIDLabelMode,
 		queuesIndex:       make([]string, 0),
 		lastQueueAccessed: -1,
 	}
@@ -131,10 +135,19 @@ func (j *JobManager) AddJob(job Job, queueID string) {
 	j.queues[queueID].PushBack(job)
 	j.totalJobs++
 
-	if j.metricSink != nil {
-		j.metricSink.SetGaugeWithLabels([]string{j.name, "job_manager", "queue_length"}, float32(j.queues[queueID].Len()), []metrics.Label{{Name: "queue_id", Value: queueID}})
-		j.metricSink.SetGauge([]string{j.name, "job_manager", "total_jobs"}, float32(j.totalJobs))
+	j.emitQueueMetrics(queueID)
+}
+
+func (j *JobManager) emitQueueMetrics(queueID string) {
+	if j.metricSink == nil {
+		return
 	}
+	if j.queueIDLabelMode {
+		j.metricSink.SetGaugeWithLabels([]string{j.name, "job_manager", "queue_length"}, float32(j.queues[queueID].Len()), []metrics.Label{{Name: "queue_id", Value: queueID}})
+	} else {
+		j.metricSink.SetGauge([]string{j.name, "job_manager", "queue_length"}, float32(j.totalJobs))
+	}
+	j.metricSink.SetGauge([]string{j.name, "job_manager", "total_jobs"}, float32(j.totalJobs))
 }
 
 // GetCurrentJobCount returns the total number of pending jobs in the job manager
@@ -191,10 +204,7 @@ func (j *JobManager) getNextJob() (Job, string) {
 
 	j.totalJobs--
 
-	if j.metricSink != nil {
-		j.metricSink.SetGaugeWithLabels([]string{j.name, "job_manager", "queue_length"}, float32(j.queues[queueID].Len()), []metrics.Label{{Name: "queue_id", Value: queueID}})
-		j.metricSink.SetGauge([]string{j.name, "job_manager", "total_jobs"}, float32(j.totalJobs))
-	}
+	j.emitQueueMetrics(queueID)
 
 	if j.queues[queueID].Len() == 0 {
 		// we remove the empty queue, but we don't remove the worker count

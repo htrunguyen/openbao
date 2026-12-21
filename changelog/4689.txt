@@ -1,0 +1,3 @@
+```release-note:bug
+telemetry: Prevent unbounded Prometheus metric cardinality from ephemeral mounts and namespaces by excluding mount paths from `vault.rollback.attempt` and `vault.route.rollback` metric names by default, and by omitting unbounded `queue_id` labels from job manager `queue_length` gauges unless `add_job_manager_queue_id_labels` is enabled. The previous mount-specific rollback metric names can be restored with `add_mount_point_rollback_metrics = true`.
+```

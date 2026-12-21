@@ -48,7 +48,15 @@ type Router struct {
 	storagePrefix *radix.Tree
 	logger        hclog.Logger
 
-	relativePaths bool
+	relativePaths                    bool
+	rollbackMetricsIncludeMountPoint bool
+}
+
+// SetRollbackMetricsIncludeMountPoint configures whether rollback route metric
+// names include the mount point. It must be called during setup before the
+// router is used concurrently.
+func (r *Router) SetRollbackMetricsIncludeMountPoint(include bool) {
+	r.rollbackMetricsIncludeMountPoint = include
 }
 
 // NewRouter returns a new router
@@ -785,10 +793,11 @@ func (r *Router) routeCommon(ctx context.Context, req *logical.Request, existenc
 	}
 	req.Path = adjustedPath
 	if !existenceCheck {
-		defer metrics.MeasureSince([]string{
-			"route", string(req.Operation),
-			strings.ReplaceAll(mount, "/", "-"),
-		}, time.Now())
+		metricKey := []string{"route", string(req.Operation)}
+		if req.Operation != logical.RollbackOperation || r.rollbackMetricsIncludeMountPoint {
+			metricKey = append(metricKey, strings.ReplaceAll(mount, "/", "-"))
+		}
+		defer metrics.MeasureSince(metricKey, time.Now())
 	}
 	re := raw.(*RouteEntry)
 

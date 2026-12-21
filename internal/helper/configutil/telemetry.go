@@ -155,6 +155,14 @@ type Telemetry struct {
 	// Whether or not telemetry should add labels for namespaces
 	LeaseMetricsNameSpaceLabels bool `hcl:"add_lease_metrics_namespace_labels"`
 
+	// Whether rollback timing metric names should include the mount point.
+	// Disabled by default to avoid unbounded cardinality from ephemeral mounts.
+	RollbackMetricsIncludeMountPoint bool `hcl:"add_mount_point_rollback_metrics"`
+
+	// Whether job manager queue_length gauges should include a per-queue
+	// queue_id label. Disabled by default because queue IDs can be unbounded.
+	JobManagerQueueIDLabels bool `hcl:"add_job_manager_queue_id_labels"`
+
 	// FilterDefault is the default for whether to allow a metric that's not
 	// covered by the prefix filter.
 	FilterDefault *bool `hcl:"filter_default"`
@@ -402,6 +410,8 @@ func SetupTelemetry(opts *SetupTelemetryOpts) (*metrics.InmemSink, *metricsutil.
 	wrapper.TelemetryConsts.LeaseMetricsEpsilon = opts.Config.LeaseMetricsEpsilon
 	wrapper.TelemetryConsts.LeaseMetricsNameSpaceLabels = opts.Config.LeaseMetricsNameSpaceLabels
 	wrapper.TelemetryConsts.NumLeaseMetricsTimeBuckets = opts.Config.NumLeaseMetricsTimeBuckets
+	wrapper.TelemetryConsts.RollbackMetricsIncludeMountPoint = opts.Config.RollbackMetricsIncludeMountPoint
+	wrapper.TelemetryConsts.JobManagerQueueIDLabels = opts.Config.JobManagerQueueIDLabels
 
 	// Parse the metric filters
 	telemetryAllowedPrefixes, telemetryBlockedPrefixes, err := parsePrefixFilter(opts.Config.PrefixFilter)

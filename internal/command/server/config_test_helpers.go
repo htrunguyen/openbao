@@ -781,6 +781,8 @@ func testConfig_Sanitized(t *testing.T) {
 			"lease_metrics_epsilon":                  time.Hour,
 			"num_lease_metrics_buckets":              168,
 			"add_lease_metrics_namespace_labels":     false,
+			"add_mount_point_rollback_metrics":       false,
+			"add_job_manager_queue_id_labels":        false,
 		},
 		"imprecise_lease_role_tracking":   false,
 		"unsafe_cross_namespace_identity": false,

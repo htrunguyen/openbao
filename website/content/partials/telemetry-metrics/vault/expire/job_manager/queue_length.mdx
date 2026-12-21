@@ -2,7 +2,11 @@
 
 Metric type | Value  | Description
 ----------- | ------ | -----------
-summary     | leases | The total number of pending revocation jobs by `queue_id`
+summary     | leases | The total number of pending revocation jobs
 
-The queue ID in the `queue_id` label indicates the mount accessor associated
-with the expiring lease. For example, the secrets engine or authentication method.
+By default, this metric reports the total number of pending jobs across all
+queues. Set `add_job_manager_queue_id_labels = true` in the `telemetry` stanza
+to include a `queue_id` label for each queue. The queue ID indicates the mount
+accessor associated with the expiring lease, such as the secrets engine or
+authentication method. Per-queue labels are disabled by default because
+short-lived mounts can create unbounded metric cardinality.

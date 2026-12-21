@@ -49,6 +49,8 @@ type RollbackManager struct {
 	router *routing.Router
 	period time.Duration
 
+	rollbackMetricsIncludeMountPoint bool
+
 	inflightAll  sync.WaitGroup
 	inflight     map[string]*rollbackState
 	inflightLock sync.RWMutex
@@ -104,16 +106,17 @@ func (r *rollbackJob) OnFailure(err error) {
 // NewRollbackManager is used to create a new rollback manager
 func NewRollbackManager(ctx context.Context, logger log.Logger, backendsFunc func() []*routing.MountEntry, router *routing.Router, core *Core) *RollbackManager {
 	r := &RollbackManager{
-		logger:      logger,
-		backends:    backendsFunc,
-		router:      router,
-		period:      core.rollbackPeriod,
-		inflight:    make(map[string]*rollbackState),
-		doneCh:      make(chan struct{}),
-		shutdownCh:  make(chan struct{}),
-		stopTicker:  make(chan struct{}),
-		quitContext: ctx,
-		core:        core,
+		logger:                           logger,
+		backends:                         backendsFunc,
+		router:                           router,
+		period:                           core.rollbackPeriod,
+		rollbackMetricsIncludeMountPoint: core.rollbackMetricsIncludeMountPoint,
+		inflight:                         make(map[string]*rollbackState),
+		doneCh:                           make(chan struct{}),
+		shutdownCh:                       make(chan struct{}),
+		stopTicker:                       make(chan struct{}),
+		quitContext:                      ctx,
+		core:                             core,
 	}
 	numWorkers := r.numRollbackWorkers()
 	r.logger.Info(fmt.Sprintf("Starting the rollback manager with %d workers", numWorkers))
@@ -275,7 +278,11 @@ func (m *RollbackManager) finishRollback(rs *rollbackState, err error, fullPath 
 // attemptRollback invokes a RollbackOperation for the given path
 func (m *RollbackManager) attemptRollback(ctx context.Context, fullPath string, rs *rollbackState, grabStatelock bool) (err error) {
 	metrics.MeasureSince([]string{"rollback", "waiting"}, rs.scheduled)
-	defer metrics.MeasureSince([]string{"rollback", "attempt", strings.ReplaceAll(fullPath, "/", "-")}, time.Now())
+	metricKey := []string{"rollback", "attempt"}
+	if m.rollbackMetricsIncludeMountPoint {
+		metricKey = append(metricKey, strings.ReplaceAll(fullPath, "/", "-"))
+	}
+	defer metrics.MeasureSince(metricKey, time.Now())
 	defer m.finishRollback(rs, err, fullPath, true)
 
 	ns, err := namespace.FromContext(ctx)
